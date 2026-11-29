@@ -63,22 +63,53 @@ border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow
 .globe-fallback .earth{font-size:100px;filter:drop-shadow(0 0 30px #43aaa080)}
 .globe-tip{position:absolute;bottom:13px;left:0;right:0;text-align:center;color:#9ab6b1;font-size:10px;pointer-events:none}
 
-/* High-contrast selected country label */
-.globe-country-label{
+/* High-contrast off-shape country & state label stack */
+.globe-label-stack{
+display:inline-flex;
+flex-direction:column;
+align-items:flex-start;
+gap:5px;
+transform:translate(16px,-50%);
+pointer-events:none;
+position:relative;
+}
+.globe-label-stack::before{
+content:'';
+position:absolute;
+left:-14px;
+top:50%;
+width:14px;
+height:2px;
+background:linear-gradient(90deg,transparent,#f0c978);
+transform:translateY(-50%);
+}
+.globe-country-tag{
 display:inline-block;
 background:#061519;
-color:#ffffff;
+color:#ffe3a3;
 border:2px solid #f0c978;
 border-radius:9px;
-padding:8px 12px;
+padding:7px 11px;
 font-family:Arial,sans-serif;
-font-size:13px;
+font-size:12.5px;
 font-weight:800;
 letter-spacing:.6px;
 white-space:nowrap;
-box-shadow:0 4px 18px #000d,0 0 15px #d7b97855;
-text-shadow:none;
-pointer-events:none;
+box-shadow:0 4px 18px #000d,0 0 14px #d7b97855;
+}
+.globe-state-tag{
+display:inline-block;
+background:#0b2a30;
+color:#7ef5e1;
+border:1.5px solid #48d1b5;
+border-radius:8px;
+padding:5px 10px;
+font-family:Arial,sans-serif;
+font-size:11px;
+font-weight:700;
+letter-spacing:.45px;
+white-space:nowrap;
+box-shadow:0 4px 14px #000c,0 0 12px #48d1b544;
 }
 
 .side-card{padding:20px;display:flex;flex-direction:column;gap:13px}
@@ -89,6 +120,51 @@ pointer-events:none;
 .region-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
 .region-btn{background:#10373b;border:1px solid #376766;color:#e5f0ed;border-radius:10px;padding:10px 8px;font-size:11px}
 .region-btn.active,.region-btn:hover,.chip:hover{background:#1d7979;border-color:#79b7ae}
+
+/* Expandable state dropdown accordion */
+.state-drawer{
+border:1px solid #316466;
+border-radius:11px;
+background:#0b262b;
+overflow:hidden;
+display:none;
+}
+.state-drawer.show{display:block}
+.state-drawer-toggle{
+width:100%;
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:8px;
+padding:11px 12px;
+background:#10373b;
+border:0;
+color:#e7f3f0;
+font-size:11px;
+font-weight:700;
+letter-spacing:.8px;
+text-transform:uppercase;
+text-align:left;
+}
+.state-drawer-toggle:hover{background:#164a4f}
+.state-drawer-toggle .chevron{
+color:#48d1b5;
+font-size:12px;
+transition:transform .2s ease;
+}
+.state-drawer.open .state-drawer-toggle .chevron{transform:rotate(180deg)}
+.state-drawer-body{
+display:none;
+padding:11px 12px;
+border-top:1px solid #285457;
+}
+.state-drawer.open .state-drawer-body{display:block}
+.state-drawer-hint{
+font-size:10.5px;
+color:var(--muted);
+margin:0 0 8px;
+line-height:1.45;
+}
 
 .country-info{
 border-top:1px solid var(--line);
@@ -127,6 +203,7 @@ margin-bottom:5px
 }
 .country-region-line span{color:var(--muted)}
 .country-region-line strong{color:#f0d28e;text-align:right}
+.country-region-line.state-line strong{color:#7ef5e1}
 .profile-block{
 padding:13px 0;
 border-bottom:1px solid #285457
@@ -532,7 +609,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(max-width:850px){
 .globe-layout{grid-template-columns:1fr}
 .side-card{display:grid;grid-template-columns:1fr 1fr}
-.side-card h3,.side-card>p,.country-info{grid-column:1/-1}
+.side-card h3,.side-card>p,.country-info,.state-drawer{grid-column:1/-1}
 .category-grid{grid-template-columns:repeat(2,1fr)}
 .results{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -564,7 +641,8 @@ header{padding:17px 0}
 .header-right .navlink{font-size:10px;padding:9px 10px}
 .resource-links{grid-template-columns:1fr}
 .resource-group{padding:15px}
-.globe-country-label{font-size:11px;padding:6px 9px}
+.globe-country-tag{font-size:11px;padding:5px 8px}
+.globe-state-tag{font-size:10px;padding:4px 8px}
 }
 </style>
 </head>
@@ -607,7 +685,7 @@ header{padding:17px 0}
 <h2>Navigate the world</h2>
 <p>Choose a continent, search for a country or select a country on the globe.</p>
 </div>
-<span class="pill">WORLD → REGION → COUNTRY</span>
+<span class="pill">WORLD → REGION → COUNTRY → STATE</span>
 </div>
 
 <div class="globe-layout">
@@ -624,7 +702,7 @@ header{padding:17px 0}
 <p>The interactive globe is loading. You can already use the continent and country selectors alongside it.</p>
 </div>
 </div>
-<div class="globe-tip">Drag to rotate · Scroll or pinch to zoom · Select a country</div>
+<div class="globe-tip">Drag to rotate · Scroll or pinch to zoom · Click a country, then click again to select a state</div>
 </div>
 
 <aside class="side-card">
@@ -639,6 +717,19 @@ header{padding:17px 0}
 </select>
 </div>
 
+<div class="state-drawer" id="stateDrawer">
+<button type="button" class="state-drawer-toggle" id="stateDrawerToggle" aria-expanded="false">
+<span id="stateDrawerTitle">States &amp; Provinces</span>
+<span class="chevron" aria-hidden="true">▾</span>
+</button>
+<div class="state-drawer-body" id="stateDrawerBody">
+<p class="state-drawer-hint" id="stateDrawerHint">Click a state on the globe or choose one below to filter resources.</p>
+<select id="stateSelect" class="select" aria-label="Select a state or province">
+<option value="">All states / provinces</option>
+</select>
+</div>
+</div>
+
 <div class="country-info" id="countryInfo">
   <div class="country-profile-top">
     <div class="fieldlabel">COUNTRY ART & CULTURAL PROFILE</div>
@@ -648,6 +739,10 @@ header{padding:17px 0}
   <div class="country-region-line">
     <span>Region</span>
     <strong id="countryRegion">Not selected</strong>
+  </div>
+  <div class="country-region-line state-line hide" id="selectedStateLine">
+    <span>Selected State / Province</span>
+    <strong id="selectedStateValue">None</strong>
   </div>
   <div class="profile-block">
     <div class="profile-heading">Notable art forms</div>
@@ -668,7 +763,7 @@ header{padding:17px 0}
   </div>
 </div>
 
-<p class="note">Country boundaries and labels are provided by Natural Earth geographic data. Country profiles are curated separately. Regional introductions are clearly distinguished from country-specific information.</p>
+<p class="note">Country and state boundaries are provided by Natural Earth geographic data. Country profiles are curated separately. Regional introductions are clearly distinguished from country-specific information.</p>
 </aside>
 </div>
 </section>
@@ -822,7 +917,6 @@ WAA GLOBAL ART EXPLORER · AN INDEPENDENT DISCOVERY PORTAL CONNECTED TO
 <p>Suggest an artist, gallery, museum, cultural tradition, exhibition or opportunity from anywhere in the world. Submissions are held privately for WAA editorial review before appearing in the public Explorer.</p>
 
 <form id="entryForm" novalidate>
-<!-- Anti-spam honeypot field (do not fill) -->
 <div class="hp-trap" aria-hidden="true">
 <label for="websiteConfirm">Leave blank</label>
 <input id="websiteConfirm" name="website_confirm" type="text" tabindex="-1" autocomplete="off">
@@ -1350,12 +1444,16 @@ let rawSupabaseRows=[];
 let activeRegion='';
 let activeCategory='';
 let selectedCountry='';
+let selectedState='';
 let countryFilter='';
 let currentPage=1;
 let publishedIds=new Set();
 let publishedCount=0;
 let globeInstance=null;
 let globeFeatures=[];
+let stateFeatures=[];
+let stateDataLoaded=false;
+let stateDataLoading=false;
 let supabaseClient=null;
 let dbCountries=[];
 let dbCategories=[];
@@ -1447,7 +1545,7 @@ function countryFromFeature(feature){
 const props=feature?.properties||{};
 const names=[
 props.ADMIN,props.NAME,props.name,
-props.NAME_LONG,props.SOVEREIGNT
+props.NAME_LONG,props.SOVEREIGNT,props.admin
 ].filter(Boolean);
 
 for(const rawName of names){
@@ -1463,6 +1561,27 @@ if(match)return match;
 return null;
 }
 
+function stateCountryName(stateFeature){
+const p=stateFeature?.properties||{};
+const raw=p.admin||p.ADMIN||p.sovereignt||p.SOVEREIGNT||'';
+return resolveCanonicalCountry(raw);
+}
+
+function stateDisplayName(stateFeature){
+const p=stateFeature?.properties||{};
+return String(p.name||p.NAME||p.name_en||p.gn_name||'').trim();
+}
+
+function getStatesForCountry(countryName){
+if(!countryName||countryName==='Global'||!stateFeatures.length)return [];
+const targetNorm=normalizeCountryName(countryName);
+const matched=stateFeatures.filter(f=>{
+const cName=stateCountryName(f);
+return cName&&normalizeCountryName(cName)===targetNorm&&stateDisplayName(f);
+});
+return matched;
+}
+
 function regionOf(country){
 const normalized=normalizeCountryName(country);
 if(normalized==='global')return 'Global';
@@ -1473,15 +1592,7 @@ normalizeCountryName(c.name)===normalizeCountryName(alias)
 )?.region||'';
 }
 
-function getFeatureCenter(feature){
-const p=feature?.properties||{};
-const lat=Number(p.LABEL_Y??p.label_y);
-const lng=Number(p.LABEL_X??p.label_x);
-
-if(Number.isFinite(lat)&&Number.isFinite(lng)&&(lat!==0||lng!==0)){
-return {lat,lng};
-}
-
+function getFeatureBoundsAndCenter(feature){
 const points=[];
 
 function collect(value){
@@ -1495,15 +1606,46 @@ value.forEach(collect);
 
 collect(feature?.geometry?.coordinates);
 
-if(!points.length)return {lat:0,lng:0};
+const p=feature?.properties||{};
+const propLat=Number(p.LABEL_Y??p.label_y??p.latitude);
+const propLng=Number(p.LABEL_X??p.label_x??p.longitude);
 
-const xs=points.map(p=>p[0]);
-const ys=points.map(p=>p[1]);
-
+if(!points.length){
+const fallbackLat=Number.isFinite(propLat)?propLat:0;
+const fallbackLng=Number.isFinite(propLng)?propLng:0;
 return {
-lat:(Math.min(...ys)+Math.max(...ys))/2,
-lng:(Math.min(...xs)+Math.max(...xs))/2
+lat:fallbackLat,
+lng:fallbackLng,
+minLat:fallbackLat,
+maxLat:fallbackLat,
+minLng:fallbackLng,
+maxLng:fallbackLng
 };
+}
+
+const xs=points.map(pt=>pt[0]);
+const ys=points.map(pt=>pt[1]);
+const minLng=Math.min(...xs);
+const maxLng=Math.max(...xs);
+const minLat=Math.min(...ys);
+const maxLat=Math.max(...ys);
+
+const lat=(Number.isFinite(propLat)&&propLat!==0)?propLat:(minLat+maxLat)/2;
+const lng=(Number.isFinite(propLng)&&propLng!==0)?propLng:(minLng+maxLng)/2;
+
+return {lat,lng,minLat,maxLat,minLng,maxLng};
+}
+
+/* Position the country/state label stack outside the country outline so borders remain unobstructed */
+function getOutsideLabelAnchor(feature){
+const b=getFeatureBoundsAndCenter(feature);
+const lngSpan=Math.max(2,b.maxLng-b.minLng);
+const offsetLng=Math.min(18,Math.max(2.6,lngSpan*0.56+1.6));
+let targetLng=b.maxLng+offsetLng;
+if(targetLng>175){
+targetLng=b.minLng-offsetLng;
+}
+return {lat:b.lat,lng:targetLng};
 }
 
 function selectedGlobeFeature(){
@@ -1513,60 +1655,179 @@ return match&&normalizeCountryName(match.name)===normalizeCountryName(selectedCo
 });
 }
 
-function makeCountryLabel(d){
-const label=document.createElement('div');
-label.className='globe-country-label';
-label.textContent=d.name.toUpperCase();
-label.setAttribute('aria-label','Selected country: '+d.name);
-return label;
+function makeCountryAndStateLabel(d){
+const stack=document.createElement('div');
+stack.className='globe-label-stack';
+
+const countryEl=document.createElement('div');
+countryEl.className='globe-country-tag';
+countryEl.textContent=d.country.toUpperCase();
+countryEl.setAttribute('aria-label','Selected country: '+d.country);
+stack.appendChild(countryEl);
+
+if(d.state){
+const stateEl=document.createElement('div');
+stateEl.className='globe-state-tag';
+stateEl.textContent='STATE: '+d.state.toUpperCase();
+stateEl.setAttribute('aria-label','Selected state: '+d.state);
+stack.appendChild(stateEl);
 }
 
-function updateGlobeSelection(){
+return stack;
+}
+
+function updateStateDrawerUI(){
+const drawer=$('stateDrawer');
+const titleEl=$('stateDrawerTitle');
+const hintEl=$('stateDrawerHint');
+const sel=$('stateSelect');
+const stateLine=$('selectedStateLine');
+const stateVal=$('selectedStateValue');
+
+if(!drawer||!sel)return;
+
+if(!selectedCountry||selectedCountry==='Global'){
+drawer.classList.remove('show','open');
+drawer.querySelector('.state-drawer-toggle')?.setAttribute('aria-expanded','false');
+if(stateLine)stateLine.classList.add('hide');
+return;
+}
+
+drawer.classList.add('show');
+const states=getStatesForCountry(selectedCountry);
+const uniqueStates=[...new Map(states.map(f=>[stateDisplayName(f),f])).values()]
+.sort((a,b)=>stateDisplayName(a).localeCompare(stateDisplayName(b)));
+
+titleEl.textContent=`States / Provinces (${uniqueStates.length})`;
+
+sel.innerHTML='<option value="">All states / provinces</option>';
+uniqueStates.forEach(f=>{
+const sName=stateDisplayName(f);
+const opt=document.createElement('option');
+opt.value=sName;
+opt.textContent=sName;
+sel.appendChild(opt);
+});
+
+if(selectedState&&uniqueStates.some(f=>normalizeSearchText(stateDisplayName(f))===normalizeSearchText(selectedState))){
+const exact=uniqueStates.find(f=>normalizeSearchText(stateDisplayName(f))===normalizeSearchText(selectedState));
+sel.value=stateDisplayName(exact);
+}else{
+sel.value='';
+}
+
+if(stateDataLoading){
+hintEl.textContent='Loading state and province boundaries…';
+}else if(!uniqueStates.length){
+hintEl.textContent='No state or province subdivisions available for this territory.';
+}else{
+hintEl.textContent='Click a state on the globe (second click on country) or choose below.';
+}
+
+if(selectedState){
+stateLine.classList.remove('hide');
+stateVal.textContent=selectedState;
+}else{
+stateLine.classList.add('hide');
+stateVal.textContent='None';
+}
+}
+
+function updateGlobeSelection(options={}){
+const {skipCamera=false}=options;
 if(!globeInstance||!globeFeatures.length)return;
 
 const feature=selectedGlobeFeature();
+const countryStates=selectedCountry?getStatesForCountry(selectedCountry):[];
 
-const isSelected=f=>{
+const isSelectedCountry=f=>{
 const match=countryFromFeature(f);
 return Boolean(
 selectedCountry&&
 match&&
-normalizeCountryName(match.name)===
-normalizeCountryName(selectedCountry)
+normalizeCountryName(match.name)===normalizeCountryName(selectedCountry)
 );
 };
 
+/* Combine base country polygons with active country's state polygons so states display distinct border colours */
+const combinedPolygons=[
+...globeFeatures.map(f=>({...f,__layer:'country'})),
+...countryStates.map(f=>({...f,__layer:'state'}))
+];
+
 globeInstance
-.polygonCapColor(f=>
-isSelected(f)?'#d7b978':'rgba(29,121,121,0.23)'
-)
-.polygonSideColor(f=>
-isSelected(f)?'#a77c32':'rgba(70,160,150,0.12)'
-)
-.polygonStrokeColor(f=>
-isSelected(f)?'#fff4c9':'rgba(156,203,196,0.55)'
-)
-.polygonAltitude(f=>
-isSelected(f)?0.025:0.008
-)
+.polygonsData(combinedPolygons)
+.polygonCapColor(f=>{
+if(f.__layer==='state'){
+const sName=stateDisplayName(f);
+const isStateSel=selectedState&&normalizeSearchText(sName)===normalizeSearchText(selectedState);
+return isStateSel?'rgba(72,209,181,0.42)':'rgba(29,121,121,0.14)';
+}
+return isSelectedCountry(f)?'rgba(215,185,120,0.22)':'rgba(29,121,121,0.23)';
+})
+.polygonSideColor(f=>{
+if(f.__layer==='state')return 'rgba(72,209,181,0.25)';
+return isSelectedCountry(f)?'#a77c32':'rgba(70,160,150,0.12)';
+})
+.polygonStrokeColor(f=>{
+if(f.__layer==='state'){
+const sName=stateDisplayName(f);
+const isStateSel=selectedState&&normalizeSearchText(sName)===normalizeSearchText(selectedState);
+return isStateSel?'#7ef5e1':'#48d1b5';
+}
+return isSelectedCountry(f)?'#f0c978':'rgba(156,203,196,0.55)';
+})
+.polygonAltitude(f=>{
+if(f.__layer==='state'){
+const sName=stateDisplayName(f);
+const isStateSel=selectedState&&normalizeSearchText(sName)===normalizeSearchText(selectedState);
+return isStateSel?0.032:0.026;
+}
+return isSelectedCountry(f)?0.02:0.008;
+})
 .htmlElementsData(feature?[{
-name:selectedCountry,
-...getFeatureCenter(feature)
+country:selectedCountry,
+state:selectedState||'',
+...getOutsideLabelAnchor(feature)
 }]:[])
 .htmlLat(d=>d.lat)
 .htmlLng(d=>d.lng)
-.htmlAltitude(0.055)
-.htmlElement(makeCountryLabel)
-.htmlTransitionDuration(350);
+.htmlAltitude(0.05)
+.htmlElement(makeCountryAndStateLabel)
+.htmlTransitionDuration(300);
 
-if(feature){
-const center=getFeatureCenter(feature);
+if(feature&&!skipCamera){
+const center=getFeatureBoundsAndCenter(feature);
 globeInstance.pointOfView({
 lat:center.lat,
 lng:center.lng,
 altitude:1.45
 },900);
 }
+}
+
+function loadStateBoundaries(){
+if(stateDataLoaded||stateDataLoading)return Promise.resolve();
+stateDataLoading=true;
+updateStateDrawerUI();
+
+return fetch('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_1_states_provinces_lakes.geojson')
+.then(r=>{
+if(!r.ok)throw Error('State boundary data unavailable');
+return r.json();
+})
+.then(data=>{
+stateFeatures=Array.isArray(data?.features)?data.features:[];
+stateDataLoaded=true;
+stateDataLoading=false;
+updateStateDrawerUI();
+updateGlobeSelection({skipCamera:true});
+})
+.catch(err=>{
+stateDataLoading=false;
+console.warn('WAA state boundary data error:',err);
+updateStateDrawerUI();
+});
 }
 
 function renderCountryProfile(name,region){
@@ -1661,6 +1922,7 @@ title:r.title.trim().slice(0,180),
 type:typeof r.type==='string'&&r.type.trim()?r.type.trim():'Art resource',
 country:canonicalCountry,
 region:normalizedRegion,
+state:typeof r.state==='string'?r.state.trim():'',
 city:typeof r.city==='string'?r.city.trim():'',
 category:typeof r.category==='string'?r.category.trim():'',
 description:r.description.trim().slice(0,2000),
@@ -1717,6 +1979,7 @@ function mapSupabaseRow(row){
     type:row.resource_type||'Art resource',
     country:mappedCountry,
     region:mappedRegion,
+    state:row.state||row.region||'',
     city:row.city||'',
     category:mappedCategory,
     description:mappedDesc,
@@ -1772,7 +2035,6 @@ async function fetchAllPublishedResources(client){
       .range(from,to);
 
     if(error){
-      // Fallback if created_at or any optional column differs in schema
       const retry=await client
         .from('resources')
         .select('*')
@@ -2073,6 +2335,7 @@ dirSel.value=hasDirOpt?canonical:'';
 
 function selectRegion(region){
 activeRegion=region;
+selectedState='';
 syncCountryControls('');
 currentPage=1;
 
@@ -2082,6 +2345,7 @@ b.classList.toggle('active',b.dataset.region===region);
 
 $('filterRegion').value=region;
 $('countryInfo').classList.remove('show');
+updateStateDrawerUI();
 
 if(globeInstance){
 const coords={
@@ -2100,14 +2364,29 @@ renderResults();
 updateGlobeSelection();
 }
 
+function selectState(stateName,options={}){
+const {skipCamera=false}=options;
+selectedState=String(stateName||'').trim();
+currentPage=1;
+updateStateDrawerUI();
+renderResults();
+updateGlobeSelection({skipCamera});
+}
+
 function selectCountry(name,options={}){
-const {fromGlobe=false,fromDirectory=false,preserveSearch=false}=options;
+const {fromGlobe=false,fromDirectory=false,preserveSearch=false,keepState=false}=options;
 if(!name){
 clearCountrySelection();
 return;
 }
 
 const canonical=resolveCanonicalCountry(name);
+const isSameCountry=normalizeCountryName(canonical)===normalizeCountryName(selectedCountry);
+
+if(!isSameCountry&&!keepState){
+selectedState='';
+}
+
 syncCountryControls(canonical);
 currentPage=1;
 
@@ -2130,8 +2409,9 @@ if(!preserveSearch&&!fromDirectory){
 $('filterSearch').value='';
 }
 
+updateStateDrawerUI();
 renderResults();
-updateGlobeSelection();
+updateGlobeSelection({skipCamera:isSameCountry});
 
 if(!fromGlobe&&!fromDirectory&&canonical!=='Global'){
 $('countryInfo').scrollIntoView({behavior:'smooth',block:'nearest'});
@@ -2140,11 +2420,13 @@ $('countryInfo').scrollIntoView({behavior:'smooth',block:'nearest'});
 
 function clearCountrySelection(){
 $('countryInfo').classList.remove('show');
+selectedState='';
 syncCountryControls('');
 $('filterRegion').value='';
 activeRegion='';
 currentPage=1;
 document.querySelectorAll('.region-btn').forEach(b=>b.classList.remove('active'));
+updateStateDrawerUI();
 renderResults();
 updateGlobeSelection();
 }
@@ -2161,6 +2443,7 @@ r.title,
 r.type,
 r.country,
 r.region,
+r.state,
 r.city,
 r.category,
 r.description,
@@ -2218,9 +2501,14 @@ $('filterRegion').value='';
 document.querySelectorAll('.region-btn').forEach(b=>b.classList.remove('active'));
 }});
 if(ctry)chips.push({key:'Country',val:ctry,clear:()=>{
+selectedState='';
 syncCountryControls('');
 $('countryInfo').classList.remove('show');
+updateStateDrawerUI();
 updateGlobeSelection();
+}});
+if(selectedState)chips.push({key:'State',val:selectedState,clear:()=>{
+selectState('',{skipCamera:true});
 }});
 if(cat)chips.push({key:'Category',val:cat,clear:()=>{
 activeCategory='';
@@ -2339,10 +2627,14 @@ const matchesRegion=!reg
   ?true
   :(r.region===reg||r.region==='Global');
 
+const matchesState=!selectedState
+  ?true
+  :(rCountryNorm==='global'||recordMatches(r,selectedState));
+
 const matchesCategory=!cat||r.category===cat;
 const matchesType=!typ||r.type.toLowerCase()===typ.toLowerCase();
 
-return matchesCountry&&matchesRegion&&matchesCategory&&matchesType&&recordMatches(r,q);
+return matchesCountry&&matchesRegion&&matchesState&&matchesCategory&&matchesType&&recordMatches(r,q);
 });
 
 const sorted=sortRecords(filtered,sortMode);
@@ -2389,6 +2681,7 @@ const badgeText=isVerified?'✓ WAA Verified':'Pending Review';
 
 const locationParts=[];
 if(r.city)locationParts.push(r.city);
+if(r.state&&r.state!==r.region&&r.state!==r.city)locationParts.push(r.state);
 if(r.country)locationParts.push(r.country);
 let locationLabel=locationParts.join(', ')||'Global';
 if(r.region&&r.region!=='Global'&&r.region!==r.country){
@@ -2470,6 +2763,7 @@ renderPagination(totalItems,totalPages);
 function runSearch(){
 const q=$('globalSearch').value.trim();
 
+selectedState='';
 syncCountryControls('');
 activeRegion='';
 activeCategory='';
@@ -2480,6 +2774,7 @@ $('filterRegion').value='';
 $('filterCategory').value='';
 $('filterType').value='';
 document.querySelectorAll('.region-btn,.category').forEach(b=>b.classList.remove('active'));
+updateStateDrawerUI();
 
 const country=allCountries.find(c=>
 normalizeCountryName(c.name)===normalizeCountryName(q)
@@ -2743,6 +3038,16 @@ $('filterCountry').addEventListener('change',e=>{
 selectCountry(e.target.value,{fromDirectory:true,preserveSearch:true});
 });
 
+$('stateDrawerToggle').addEventListener('click',()=>{
+const drawer=$('stateDrawer');
+const isOpen=drawer.classList.toggle('open');
+$('stateDrawerToggle').setAttribute('aria-expanded',String(isOpen));
+});
+
+$('stateSelect').addEventListener('change',e=>{
+selectState(e.target.value,{skipCamera:true});
+});
+
 $('countrySearch').addEventListener('click',()=>{
 if(selectedCountry){
 syncCountryControls(selectedCountry);
@@ -2758,12 +3063,14 @@ $('clearCountry').addEventListener('click',clearCountrySelection);
 $('filterRegion').addEventListener('change',()=>{
 const reg=$('filterRegion').value;
 activeRegion=reg;
+selectedState='';
 syncCountryControls('');
 $('countryInfo').classList.remove('show');
 document.querySelectorAll('.region-btn').forEach(b=>{
 b.classList.toggle('active',b.dataset.region===reg);
 });
 currentPage=1;
+updateStateDrawerUI();
 renderResults();
 updateGlobeSelection();
 });
@@ -2793,6 +3100,7 @@ $('filterRegion').value='';
 $('filterCategory').value='';
 $('filterType').value='';
 $('filterSort').value='featured';
+selectedState='';
 syncCountryControls('');
 activeRegion='';
 activeCategory='';
@@ -2800,6 +3108,7 @@ currentPage=1;
 $('countryInfo').classList.remove('show');
 document.querySelectorAll('.region-btn').forEach(b=>b.classList.remove('active'));
 document.querySelectorAll('.category').forEach(b=>b.classList.remove('active'));
+updateStateDrawerUI();
 renderResults();
 updateGlobeSelection();
 });
@@ -2867,34 +3176,44 @@ globeFeatures=data.features||[];
 window.__waaFeatures=globeFeatures;
 
 globeInstance
-.polygonsData(globeFeatures)
+.polygonsData(globeFeatures.map(f=>({...f,__layer:'country'})))
 .polygonCapColor(f=>{
 const match=countryFromFeature(f);
 return selectedCountry&&match&&
 normalizeCountryName(match.name)===normalizeCountryName(selectedCountry)
-?'#d7b978':'rgba(29,121,121,0.23)';
+?'rgba(215,185,120,0.22)':'rgba(29,121,121,0.23)';
 })
 .polygonSideColor(()=>'rgba(70,160,150,0.12)')
 .polygonStrokeColor(f=>{
 const match=countryFromFeature(f);
 return selectedCountry&&match&&
 normalizeCountryName(match.name)===normalizeCountryName(selectedCountry)
-?'#fff4c9':'rgba(156,203,196,0.55)';
+?'#f0c978':'rgba(156,203,196,0.55)';
 })
 .polygonAltitude(f=>{
 const match=countryFromFeature(f);
 return selectedCountry&&match&&
 normalizeCountryName(match.name)===normalizeCountryName(selectedCountry)
-?0.025:0.008;
+?0.02:0.008;
 })
 .onPolygonClick(f=>{
+if(f.__layer==='state'){
+const sName=stateDisplayName(f);
+if(sName){
+selectState(sName,{skipCamera:true});
+}
+return;
+}
+
 const match=countryFromFeature(f);
 const name=match?.name||
 f.properties?.ADMIN||
 f.properties?.NAME||
 f.properties?.name;
 
-if(name)selectCountry(name,{fromGlobe:true});
+if(name){
+selectCountry(name,{fromGlobe:true});
+}
 })
 .onPolygonHover(f=>{
 el.style.cursor=f?'pointer':'grab';
@@ -2902,7 +3221,7 @@ el.style.cursor=f?'pointer':'grab';
 
 updateGlobeSelection();
 $('globeFallback').classList.add('hide');
-
+loadStateBoundaries();
 })
 .catch(error=>{
 console.warn('WAA globe map data error:',error);
